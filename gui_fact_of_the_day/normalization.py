@@ -1,3 +1,5 @@
+"""Convert RSS items into dictionaries with a common structure."""
+
 import html
 import re
 from datetime import datetime, timezone
@@ -9,12 +11,14 @@ DC = "{http://purl.org/dc/elements/1.1/}"
 
 
 def clean_text(value):
+    """Return value as plain text without HTML tags or extra whitespace."""
     value = html.unescape(value or "")
     value = re.sub(r"<[^>]+>", " ", value)
     return " ".join(value.split())
 
 
 def normalize_date(value):
+    """Return the RSS date as an ISO 8601 UTC string, or None if invalid."""
     if not value:
         return None
 
@@ -32,6 +36,7 @@ def normalize_date(value):
 
 
 def normalize_url(value, base_url):
+    """Return an absolute HTTP(S) URL, or None for a missing/invalid URL."""
     if not value or not value.strip():
         return None
 
@@ -46,6 +51,7 @@ def normalize_url(value, base_url):
 
 
 def get_image_url(item, base_url):
+    """Return the first image URL in an RSS item, or None if unavailable."""
     for tag in (MEDIA + "thumbnail", MEDIA + "content", "enclosure"):
         for element in item.iter(tag):
             media_type = element.get("type", "")
@@ -71,6 +77,11 @@ def get_image_url(item, base_url):
 
 
 def normalize_item(item, source, base_url):
+    """Return a six-field dictionary from an RSS XML item.
+
+    item is an XML element, source is the provider name and base_url is
+    the feed address. Return None if the title or article URL is missing.
+    """
     title = clean_text(item.findtext("title"))
     url = normalize_url(item.findtext("link"), base_url)
     if not title or not url:

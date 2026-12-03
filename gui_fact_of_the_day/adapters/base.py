@@ -7,7 +7,6 @@ REQUEST_TIMEOUT = 5
 
 
 class RSSAdapter:
-
     name = "RSS"
     feeds = {}
 

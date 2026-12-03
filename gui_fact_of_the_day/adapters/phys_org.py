@@ -2,7 +2,6 @@ from .base import RSSAdapter
 
 
 class PhysOrgAdapter(RSSAdapter):
-
     name = "Phys.org"
     feeds = {
         "astronomy": "https://phys.org/rss-feed/space-news/",

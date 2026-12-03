@@ -1,9 +1,11 @@
-import xml.etree.ElementTree as ET
+import argparse
+from datetime import datetime
 
-from adapters import ADAPTERS
+from aggregation import CACHE_SECONDS, FeedAggregator
+from scheduler import DEFAULT_INTERVAL, FeedScheduler
 
 DOMAINS = ("astronomy", "biology", "physics")
-PREVIEW_COUNT = 3
+PREVIEW_COUNT = 5
 
 
 def choose_domain():
@@ -21,27 +23,55 @@ def print_article(article):
     print()
 
 
+def show_result(result):
+    now = datetime.now().strftime("%H:%M:%S")
+    mode = "cache" if result["from_cache"] else "network"
+    print(f"\n--- {result['domain']} | {now} | {mode} ---")
+    for source, count in result["source_counts"].items():
+        print(f"{source}: {count} articles")
+    for source, error in result["errors"].items():
+        print(f"{source}: Could not fetch articles: {error}")
+
+    counts = result["source_counts"]
+    successful = sum(count > 0 for count in counts.values())
+    total = len(counts) + len(result["errors"])
+    print(f"Sources with articles: {successful}/{total}")
+    articles = result["articles"]
+    print(f"Unique articles after limit: {len(articles)}\n")
+    for article in articles[:PREVIEW_COUNT]:
+        print_article(article)
+    print("Waiting for the next update. Press Enter to stop.")
+
+
+def read_arguments():
+    parser = argparse.ArgumentParser(description="Science feed reader")
+    parser.add_argument("--interval-seconds", type=int,
+                        default=DEFAULT_INTERVAL)
+    parser.add_argument("--cache-seconds", type=int, default=CACHE_SECONDS)
+    args = parser.parse_args()
+    if args.interval_seconds <= 0 or args.cache_seconds < 0:
+        parser.error("Interval must be positive and cache cannot be negative")
+    return args
+
+
 def main():
-    print("Prima parte\n")
+    args = read_arguments()
+    print("Partea 2\n")
     domain = choose_domain()
-    successful_sources = 0
-    for adapter in ADAPTERS:
-        print(f"\n--- {adapter.name} ---")
-        try:
-            articles = adapter.fetch(domain)
-        except (OSError, ET.ParseError, ValueError) as error:
-            print(f"Could not fetch articles: {error}")
-            continue
-
-        print(f"Articles fetched: {len(articles)}\n")
-        if articles:
-            successful_sources += 1
-            for article in articles[:PREVIEW_COUNT]:
-                print_article(article)
-        else:
-            print("No articles available.")
-
-    print(f"Sources with articles: {successful_sources}/{len(ADAPTERS)}")
+    aggregator = FeedAggregator(cache_seconds=args.cache_seconds)
+    scheduler = FeedScheduler(aggregator, domain, show_result,
+                              args.interval_seconds)
+    print(f"Update interval: {args.interval_seconds} seconds")
+    print(f"Cache duration: {args.cache_seconds} seconds")
+    print("Fetching in background. Press Enter to stop.")
+    scheduler.start()
+    try:
+        input()
+    except (KeyboardInterrupt, EOFError):
+        pass
+    finally:
+        scheduler.stop()
+    print("Scheduler stopped.")
 
 
 if __name__ == "__main__":

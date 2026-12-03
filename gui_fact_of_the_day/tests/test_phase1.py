@@ -5,7 +5,8 @@ from unittest.mock import patch
 from urllib.error import URLError
 
 from adapters import ADAPTERS
-from main import choose_domain, main
+from aggregation import FeedAggregator
+from main import choose_domain, show_result
 from normalization import normalize_date, normalize_item
 
 SAMPLE_RSS = b"""<rss version="2.0"
@@ -27,7 +28,6 @@ FIELDS = {
 
 
 class PhaseOneTests(unittest.TestCase):
-
     def test_adapters(self):
         for adapter in ADAPTERS:
             for domain in ("astronomy", "biology", "physics"):
@@ -97,13 +97,13 @@ class PhaseOneTests(unittest.TestCase):
     def test_console_continues_after_error(self):
         responses = [URLError("offline")]
         responses.extend(io.BytesIO(SAMPLE_RSS) for _ in range(3))
-        with patch("builtins.input", return_value="astronomy"):
-            with patch("adapters.base.urlopen", side_effect=responses):
-                with patch("sys.stdout", new_callable=io.StringIO) as output:
-                    main()
+        with patch("adapters.base.urlopen", side_effect=responses):
+            result = FeedAggregator().fetch("astronomy")
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            show_result(result)
         self.assertIn("Could not fetch articles", output.getvalue())
         self.assertIn("Sources with articles: 3/4", output.getvalue())
-        self.assertIn("source: arXiv", output.getvalue())
+        self.assertIn("arXiv: 1 articles", output.getvalue())
 
 
 if __name__ == "__main__":
