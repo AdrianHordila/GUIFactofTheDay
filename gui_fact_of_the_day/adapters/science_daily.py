@@ -2,6 +2,7 @@ from .base import RSSAdapter
 
 
 class ScienceDailyAdapter(RSSAdapter):
+
     name = "ScienceDaily"
     base_url = "https://www.sciencedaily.com/rss/"
     feeds = {

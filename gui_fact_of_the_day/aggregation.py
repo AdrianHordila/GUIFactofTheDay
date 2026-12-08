@@ -1,6 +1,7 @@
 import time
 import xml.etree.ElementTree as ET
 from copy import deepcopy
+from datetime import datetime, timezone
 from http.client import HTTPException
 from threading import Lock
 from urllib.parse import urldefrag
@@ -34,6 +35,7 @@ def merge_articles(articles, limit=MAX_ITEMS):
 
 
 class FeedAggregator:
+
     def __init__(self, adapters=None, cache_seconds=CACHE_SECONDS,
                  max_items=MAX_ITEMS):
         if cache_seconds < 0 or max_items < 1:
@@ -44,9 +46,9 @@ class FeedAggregator:
         self.cache = {}
         self.lock = Lock()
 
-    def fetch(self, domain):
+    def fetch(self, domain, force=False):
         with self.lock:
-            if domain in self.cache:
+            if not force and domain in self.cache:
                 saved_at, saved_result = self.cache[domain]
                 if time.monotonic() - saved_at < self.cache_seconds:
                     result = deepcopy(saved_result)
@@ -72,6 +74,7 @@ class FeedAggregator:
                 "source_counts": source_counts,
                 "errors": errors,
                 "from_cache": False,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
             }
             self.cache[domain] = (time.monotonic(), deepcopy(result))
             return result

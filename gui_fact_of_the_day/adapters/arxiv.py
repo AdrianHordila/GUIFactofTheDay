@@ -2,6 +2,7 @@ from .base import RSSAdapter
 
 
 class ArxivAdapter(RSSAdapter):
+
     name = "arXiv"
     feeds = {
         "astronomy": "https://rss.arxiv.org/rss/astro-ph",
